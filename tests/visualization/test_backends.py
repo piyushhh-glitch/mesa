@@ -359,6 +359,35 @@ def test_matplotlib_backend_draw_agents():
     assert result == mb.ax
 
 
+def test_matplotlib_backend_draw_agents_supports_shared_setup_kwargs():
+    """Shared setup_agents options configure Matplotlib axes and scatter colors."""
+    model = Model(rng=1)
+    model.grid = OrthogonalMooreGrid((2, 1), random=model.random)
+    for value, cell in enumerate(model.grid.all_cells):
+        agent = CellAgent(model)
+        agent.cell = cell
+        agent.value = value
+
+    renderer = SpaceRenderer(model, backend="matplotlib")
+    renderer.setup_agents(
+        lambda agent: AgentPortrayalStyle(color=agent.value),
+        title="Agents",
+        xlabel="East",
+        ylabel="North",
+        cmap="plasma",
+        vmin=0,
+        vmax=2,
+    )
+    renderer.render()
+
+    assert renderer.canvas.get_title() == "Agents"
+    assert renderer.canvas.get_xlabel() == "East"
+    assert renderer.canvas.get_ylabel() == "North"
+    collection = renderer.canvas.collections[-1]
+    assert collection.get_cmap().name == "plasma"
+    assert collection.get_clim() == (0, 2)
+
+
 def test_matplotlib_backend_draw_agents_bad_marker(monkeypatch):
     """Test drawing agents with nonexistent marker file raises ValueError."""
     mb = MatplotlibBackend(space_drawer=MagicMock())
@@ -886,6 +915,43 @@ def test_altair_backend_draw_agents():
     }
     ab.space_drawer.get_viz_limits = MagicMock(return_value=(0, 10, 0, 10))
     assert ab.draw_agents(arguments) is not None
+
+
+def test_altair_backend_warns_for_unsupported_agent_kwargs():
+    """Altair reports setup_agents options it ignores."""
+    model = Model(rng=1)
+    model.grid = OrthogonalMooreGrid((2, 1), random=model.random)
+    for value, cell in enumerate(model.grid.all_cells):
+        agent = CellAgent(model)
+        agent.cell = cell
+        agent.value = value
+
+    renderer = SpaceRenderer(model, backend="altair")
+    renderer.setup_agents(
+        lambda agent: AgentPortrayalStyle(color=agent.value),
+        title="Agents",
+        xlabel="East",
+        ylabel="North",
+        cmap="plasma",
+        vmin=0,
+        vmax=2,
+        markerfacecolor="red",
+    )
+
+    with pytest.warns(
+        UserWarning,
+        match="markerfacecolor.*only supported by the Matplotlib backend",
+    ):
+        chart = renderer.draw_agents()
+
+    chart_spec = chart.to_dict()
+    assert chart_spec["title"] == "Agents"
+    assert chart_spec["encoding"]["x"]["title"] == "East"
+    assert chart_spec["encoding"]["y"]["title"] == "North"
+    assert chart_spec["encoding"]["fill"]["scale"]["domain"] == [0, 2]
+    assert chart_spec["encoding"]["fill"]["scale"]["range"][0] == to_hex(
+        colormaps["plasma"](0.0), keep_alpha=True
+    )
 
 
 def test_altair_backend_draw_agents_paints_higher_zorder_on_top():

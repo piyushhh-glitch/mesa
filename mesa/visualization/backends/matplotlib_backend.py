@@ -318,6 +318,10 @@ class MatplotlibBackend(AbstractRenderer):
         if arguments["loc"].size == 0:
             return None
 
+        title = kwargs.pop("title", None)
+        xlabel = kwargs.pop("xlabel", None)
+        ylabel = kwargs.pop("ylabel", None)
+
         loc = arguments.pop("loc")
         loc_x, loc_y = loc[:, 0], loc[:, 1]
         marker = arguments.pop("marker")
@@ -426,6 +430,13 @@ class MatplotlibBackend(AbstractRenderer):
                     **scatter_args,
                     **kwargs,
                 )
+
+        if title is not None:
+            self.ax.set_title(title)
+        if xlabel is not None:
+            self.ax.set_xlabel(xlabel)
+        if ylabel is not None:
+            self.ax.set_ylabel(ylabel)
 
         return self.ax
 

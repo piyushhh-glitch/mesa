@@ -439,6 +439,16 @@ class AltairBackend(AbstractRenderer):
         vmin = kwargs.pop("vmin", None)
         vmax = kwargs.pop("vmax", None)
 
+        if kwargs:
+            unsupported_arguments = ", ".join(sorted(kwargs))
+            warnings.warn(
+                "The Altair backend does not use the following setup_agents "
+                f"arguments: {unsupported_arguments}. They are only supported by "
+                "the Matplotlib backend.",
+                UserWarning,
+                stacklevel=2,
+            )
+
         color_is_numeric = pd.api.types.is_numeric_dtype(df["original_color"])
         if color_is_numeric:
             color_min = vmin if vmin is not None else df["original_color"].min()

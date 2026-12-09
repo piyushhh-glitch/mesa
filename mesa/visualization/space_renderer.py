@@ -162,8 +162,10 @@ class SpaceRenderer:
 
         Args:
             agent_portrayal (Callable): Function that takes an agent and returns AgentPortrayalStyle.
-            **kwargs: Additional keyword arguments for the setup function.
-            Checkout respective `SpaceDrawer` class on details how to pass **kwargs.
+            **kwargs: Shared options are ``title``, ``xlabel``, ``ylabel``, ``cmap``,
+                ``vmin``, and ``vmax``. The Matplotlib backend also passes other
+                options to ``scatter``; the Altair backend warns when it ignores
+                unsupported options.
 
         Returns:
             SpaceRenderer: The current instance for method chaining.
